@@ -1,0 +1,51 @@
+name: hello-world
+
+x-database-env: &database-env
+  GOOGLE_CLOUD_PROJECT: local-dev
+  FIRESTORE_DATABASE: (default)
+  FIRESTORE_EMULATOR_HOST: firestore:8085
+
+services:
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud emulators firestore start --host-port=0.0.0.0:8085
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  seed:
+    build: ./backend
+    command: python /local/seed.py
+    environment: *database-env
+    volumes:
+      - ./local:/local:ro
+    depends_on:
+      firestore:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    environment: *database-env
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8080/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+      BACKEND_AUTH: none
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
