@@ -78,7 +78,7 @@ code, with your own provider and state:
 
 ```hcl
 module "hello_world" {
-  source = "git::https://YOUR_GIT_HOST/YOUR_REPOSITORY.git//terraform/modules/hello-world?ref=v1.0.0"
+  source = "git::https://github.com/khgad/hello-world-gcp-installer.git//terraform/modules/hello-world?ref=v1.0.0"
 
   project_id     = "my-project"
   region         = "europe-west1"
@@ -111,9 +111,6 @@ substitutions, or build `frontend/` and `backend/` for `linux/amd64` in another 
   `(default)` database, and only that one gets the free quota.
 - **Existing Terraform.** If you have your own, you use our module and keep your own state.
 
-For production, consider sign-in, a load balancer with your own domain, private networking,
-monitoring, backups and your own encryption keys.
-
 ## Design choices
 
 | Choice | Reason |
@@ -123,35 +120,6 @@ monitoring, backups and your own encryption keys.
 | Terraform with a small script | You can review every resource. The script only does what must happen before Terraform. |
 | Images built in your project | You can read, test and scan everything that runs |
 | Invoker check turned off on the front end | Google recommends it for public services, and it works where `allUsers` is blocked |
-
-## Troubleshooting
-
-| Problem | What to do |
-|---|---|
-| `PERMISSION_DENIED` after `apply` turned on APIs | Wait two minutes and run `apply` again |
-| The build fails | Open the log link that `gcloud` prints, and check the Cloud Build roles in [Assumptions](#assumptions) |
-| The page or `verify` fails just after `apply` | New IAM roles can take about 5 minutes to work. Try again, then read the back end logs. |
-| The database already exists | Set `FIRESTORE_DATABASE` to a new name |
-| `apply` fails soon after `destroy` | Firestore blocks a deleted database name for 5 minutes |
-
-```bash
-gcloud run services logs read hello-world-backend --project=PROJECT_ID --region=REGION
-```
-
-## Build the installer package
-
-The package is a tagged version of this repository. The images are built in your project during the
-installation. To release a version, set the number in `VERSION`, commit, and create the tag:
-
-```bash
-git tag "v$(cat VERSION)"
-```
-
-For a customer who cannot reach the repository, create a zip file from the tag:
-
-```bash
-git archive --format=zip --prefix="hello-world-$(cat VERSION)/" -o "hello-world-$(cat VERSION).zip" "v$(cat VERSION)"
-```
 
 ## Run it locally
 
