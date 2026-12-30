@@ -3,3 +3,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+settings*.env
+terraform/modules/**/.terraform.lock.hcl
+*.zip
